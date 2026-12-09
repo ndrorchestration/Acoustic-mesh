@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+def revision = providers.gradleProperty('sourceRevision').orElse('UNKNOWN').get()
+if (!(revision == 'UNKNOWN' || revision ==~ /[0-9a-f]{40}/)) throw new GradleException('Invalid sourceRevision')
+android {
+    namespace 'org.ndr.asis.scanner'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.ndr.asis.scanner'
+        minSdk 28
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0-experimental'
+        buildConfigField 'String', 'SOURCE_REVISION', '"' + revision + '"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

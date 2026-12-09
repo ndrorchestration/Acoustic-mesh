@@ -1,0 +1,45 @@
+name: ASIS Android capture build
+on:
+  pull_request:
+    paths:
+      - 'experiments/asis-mobile/**'
+      - '.github/workflows/asis-mobile.yml'
+  push:
+    branches:
+      - 'feature/asis-spatial-scanner-capture-v01-20261209'
+    paths:
+      - 'experiments/asis-mobile/**'
+      - '.github/workflows/asis-mobile.yml'
+permissions:
+  contents: read
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-35" "build-tools;34.0.0"
+      - name: Build exact checked-out revision
+        working-directory: experiments/asis-mobile
+        run: gradle --no-daemon :app:assembleDebug -PsourceRevision="$(git rev-parse HEAD)"
+      - name: Record build output hash
+        working-directory: experiments/asis-mobile
+        run: sha256sum app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asis-experimental-debug-apk
+          path: experiments/asis-mobile/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
